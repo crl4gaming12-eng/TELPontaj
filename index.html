@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplicație Pontaj</title>
+
+<style>
+:root{
+ --bg:#f3f5f9;
+ --card:rgba(255,255,255,.89);
+ --text:#202938;
+ --muted:#667085;
+ --blue:#2563eb;
+ --red:#dc2626;
+}
+
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ padding:16px;
+ color:var(--text);
+ font-family:Arial,sans-serif;
+ background:linear-gradient(90deg,rgba(0,43,127,.94) 0%,rgba(0,43,127,.94) 33.33%,rgba(252,209,22,.91) 33.33%,rgba(252,209,22,.91) 66.66%,rgba(206,17,38,.93) 66.66%,rgba(206,17,38,.93) 100%);
+ background-attachment:fixed;
+ position:relative;
+ isolation:isolate;
+}
+
+body:before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-2;
+ pointer-events:none;
+ background:repeating-linear-gradient(105deg,transparent 0px,rgba(255,255,255,.09) 2px,transparent 5px,rgba(0,0,0,.07) 9px,transparent 15px),linear-gradient(115deg,rgba(255,255,255,.13),transparent 35%,rgba(0,0,0,.12) 65%,transparent);
+ opacity:.65
+}
+
+body:after{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:radial-gradient(ellipse at 2% 38%,rgba(0,110,255,.95),transparent 13%),radial-gradient(ellipse at 7% 42%,rgba(255,0,35,.85),transparent 9%),radial-gradient(ellipse at 98% 30%,rgba(0,110,255,.9),transparent 13%),radial-gradient(ellipse at 94% 35%,rgba(255,0,35,.85),transparent 9%),radial-gradient(ellipse at 2% 85%,rgba(0,110,255,.8),transparent 12%),radial-gradient(ellipse at 98% 82%,rgba(255,0,35,.8),transparent 12%);
+ opacity:.9
+}
+
+.container{max-width:1100px;margin:auto}
+
+.header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ margin-bottom:18px;
+}
+
+h1{
+ font-size:29px;
+ margin:5px 0;
+ color:white;
+ text-shadow:0 2px 5px #000,0 0 12px #0008;
+}
+
+h2{font-size:17px;margin:0 0 12px}
+
+.card{
+ background:var(--card);
+ backdrop-filter:blur(9px);
+ -webkit-backdrop-filter:blur(9px);
+ border:1px solid rgba(255,255,255,.65);
+ border-radius:13px;
+ padding:16px;
+ margin-bottom:14px;
+ box-shadow:0 5px 18px #00102c38
+}
+
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+button,select,input{
+ font:inherit;
+ border:1px solid #d0d5dd;
+ border-radius:8px;
+ padding:9px;
+ background:rgba(255,255,255,.95)
+}
+
+button{cursor:pointer}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}
+button.danger{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+
+.month-title{
+ font-size:20px;
+ font-weight:bold;
+ min-width:155px;
+ text-align:center
+}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+ gap:10px
+}
+
+.stat{
+ background:rgba(248,250,252,.83);
+ padding:12px;
+ border-radius:10px;
+ border:1px solid #dce3ee
+}
+
+.stat small{
+ display:block;
+ color:var(--muted);
+ font-size:12px;
+ margin-bottom:6px
+}
+
+.stat strong{font-size:21px}
+
+.sdsl-max-stat{
+ border:2px solid #fca5a5;
+ background:#fff1f2;
+}
+
+.sdsl-max-stat small,
+.sdsl-max-stat strong{
+ color:#dc2626;
+}
+
+.rolling-stat{border:2px solid #93c5fd;background:#eff6ff}
+.rolling-stat strong{color:#1d4ed8}
+
+.calendar{
+ display:grid;
+ grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:4px;
+ width:100%;
+ min-width:0
+}
+
+.weekday{
+ text-align:center;
+ font-size:11px;
+ font-weight:bold;
+ color:#344054;
+ padding:8px 0
+}
+
+.day{
+ min-width:0;
+ min-height:76px;
+ border:1px solid #e4e7ec;
+ border-radius:9px;
+ padding:7px;
+ background:rgba(255,255,255,.94);
+ cursor:pointer
+}
+
+.day.empty{background:transparent;border:0;cursor:default}
+.day .num{font-weight:bold;font-size:14px}
+.day .type{display:block;margin-top:8px;font-size:12px;font-weight:bold}
+.day .hours{font-size:11px;color:#667085;margin-top:5px}
+
+.day.Zi{background:#bfdbfe;border-color:#3b82f6;color:#1e40af}
+.day.Noapte{background:#1e3a8a;border-color:#172554;color:white}
+.day.Noapte .hours{color:#dbeafe}
+.day.Liber{background:#f0fdf4;border-color:#bbf7d0}
+.day.Concediu{background:#fef3c7;border-color:#fde68a}
+.day.Liber-recuperare{background:#ede9fe;border-color:#a78bfa;color:#5b21b6}
+.day.Liber-suplimentar{background:#fee2e2;border-color:#f87171;color:#991b1b}
+.day.Pregatire{background:#e0f2fe;border-color:#7dd3fc}
+.day.Tragere{background:#fce7f3;border-color:#f9a8d4}
+.day.selected{outline:3px solid var(--blue);outline-offset:1px}
+.day.special{box-shadow:inset 0 0 0 2px #f59e0b}
+
+.legend{
+ display:flex;
+ gap:12px;
+ flex-wrap:wrap;
+ font-size:12px;
+ color:var(--muted)
+}
+
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+.settings{
+ display:flex;
+ gap:12px;
+ flex-wrap:wrap;
+ align-items:end
+}
+
+.settings label{
+ display:flex;
+ flex-direction:column;
+ gap:5px;
+ font-size:13px;
+ color:var(--muted)
+}
+
+.settings input{width:100px}
+
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+
+.menu-area{
+ position:relative;
+ flex-shrink:0;
+}
+
+.menu-button{
+ width:48px;
+ height:45px;
+ padding:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex-direction:column;
+ gap:5px;
+ background:rgba(255,255,255,.96);
+ border:1px solid #ddd;
+ border-radius:10px;
+ box-shadow:0 3px 10px #0003;
+}
+
+.menu-button span{
+ display:block;
+ width:23px;
+ height:3px;
+ background:#1e293b;
+ border-radius:4px;
+}
+
+.menu-dropdown{
+ display:none;
+ position:absolute;
+ right:0;
+ top:52px;
+ width:260px;
+ background:white;
+ border-radius:12px;
+ padding:8px;
+ box-shadow:0 8px 30px #0005;
+ z-index:2000;
+}
+
+.menu-dropdown.open{display:block}
+
+.menu-item{
+ display:block;
+ width:100%;
+ text-align:left;
+ border:0;
+ background:white;
+ padding:13px 12px;
+ border-radius:8px;
+ font-size:14px;
+ font-weight:bold;
+ color:#202938;
+}
+
+.menu-item:hover{background:#eff6ff}
+
+.page{display:none}
+.page.active{display:block}
+
+.sdsl-table-wrap{
+ overflow-x:auto;
+ margin-top:12px
+}
+
+.sdsl-table{
+ width:100%;
+ border-collapse:collapse;
+ background:white;
+ border-radius:9px;
+ overflow:hidden
+}
+
+.sdsl-table th,
+.sdsl-table td{
+ padding:11px 12px;
+ border:1px solid #dce3ee;
+ text-align:center
+}
+
+.sdsl-table th{
+ background:#1e3a8a;
+ color:white;
+ font-size:13px
+}
+
+.sdsl-table td:first-child{
+ text-align:left;
+ font-weight:bold
+}
+
+.sdsl-table tr:nth-child(even){background:#eff6ff}
+
+.sdsl-table td:last-child{
+ font-weight:bold;
+ color:#1d4ed8
+}
+
+.back-button{
+ margin-bottom:14px;
+ background:white;
+ color:#1e3a8a;
+ font-weight:bold;
+ border:1px solid #d0d5dd;
+}
+
+.leave-form{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+ margin-top:15px;
+}
+
+.leave-form label{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ color:var(--muted);
+ font-size:13px;
+}
+
+.leave-form input{
+ width:100%;
+ min-width:0;
+}
+
+.leave-form .full{
+ grid-column:1/-1;
+}
+
+.leave-form button{
+ min-height:43px;
+}
+
+.leave-total{
+ background:#eff6ff;
+ border:1px solid #bfdbfe;
+ border-radius:10px;
+ padding:14px;
+ margin-top:14px;
+}
+
+.leave-total strong{
+ font-size:25px;
+ color:#1d4ed8;
+}
+
+.leave-list{
+ display:flex;
+ flex-direction:column;
+ gap:10px;
+ margin-top:15px;
+}
+
+.leave-item{
+ background:rgba(255,255,255,.95);
+ border:1px solid #dce3ee;
+ border-radius:10px;
+ padding:13px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+}
+
+.leave-item-info{
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+
+.leave-item-info strong{
+ display:block;
+ margin-bottom:6px;
+}
+
+.leave-item-info small{
+ display:block;
+ color:var(--muted);
+ line-height:1.5;
+}
+
+.leave-days{
+ color:#1d4ed8;
+ font-size:18px;
+ font-weight:bold;
+ margin-top:5px;
+}
+
+.leave-item button{flex-shrink:0}
+
+.empty-leaves{
+ text-align:center;
+ color:var(--muted);
+ padding:18px;
+ background:#f8fafc;
+ border:1px dashed #cbd5e1;
+ border-radius:10px;
+}
+
+.modal-backdrop{
+ display:none;
+ position:fixed;
+ inset:0;
+ background:#0009;
+ z-index:1000;
+ align-items:center;
+ justify-content:center;
+ padding:16px
+}
+
+.modal-backdrop.open{display:flex}
+
+.modal{
+ background:white;
+ width:100%;
+ max-width:390px;
+ padding:20px;
+ border-radius:15px;
+ box-shadow:0 10px 40px #0004
+}
+
+.modal h2{font-size:19px;margin-bottom:7px}
+
+.modal-date{
+ color:var(--muted);
+ font-size:13px;
+ margin-bottom:15px
+}
+
+.modal-options{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;
+ margin:16px 0
+}
+
+.modal-options button{
+ min-height:58px;
+ font-weight:bold;
+ white-space:normal
+}
+
+.modal-options .choice-liber{background:#f0fdf4;border-color:#bbf7d0}
+.modal-options .choice-zi{background:#bfdbfe;border-color:#3b82f6;color:#1e40af}
+.modal-options .choice-noapte{background:#1e3a8a;border-color:#172554;color:white}
+.modal-options .choice-concediu{background:#fef3c7;border-color:#fde68a}
+.modal-options .choice-recuperare{background:#ede9fe;border-color:#a78bfa;color:#5b21b6}
+.modal-options .choice-suplimentar{background:#fee2e2;border-color:#f87171;color:#991b1b}
+.modal-options .choice-pregatire{background:#e0f2fe;border-color:#7dd3fc}
+.modal-options .choice-tragere{background:#fce7f3;border-color:#f9a8d4}
+.modal-options .choice-reset{grid-column:1/-1;background:#fff;border-color:#d0d5dd;color:#344054}
+
+/* Câmpul pentru introducerea orelor de pregătire și tragere */
+.custom-hours-panel{
+ display:none;
+ margin:16px 0;
+ padding:15px;
+ background:#f8fafc;
+ border:1px solid #cbd5e1;
+ border-radius:10px;
+}
+
+.custom-hours-panel.open{display:block}
+
+.custom-hours-panel label{
+ display:block;
+ font-size:14px;
+ font-weight:bold;
+ margin-bottom:9px;
+}
+
+.custom-hours-panel input{
+ width:100%;
+ font-size:18px;
+ padding:12px;
+}
+
+.custom-hours-panel .note{
+ margin:8px 0 13px;
+}
+
+.custom-hours-actions{
+ display:flex;
+ gap:8px;
+}
+
+.custom-hours-actions button{
+ flex:1;
+ min-height:43px;
+}
+
+.police-lights{
+ position:fixed;
+ z-index:-1;
+ pointer-events:none;
+ width:150px;
+ height:28px;
+ border-radius:18px;
+ background:linear-gradient(90deg,#087bff 0 48%,#fff 48% 52%,#f00025 52% 100%);
+ box-shadow:0 0 15px 7px #168aff99,0 0 35px 14px #f0002566;
+ opacity:.8;
+ filter:blur(.5px)
+}
+
+.police-lights.left{left:-45px;top:43%}
+.police-lights.right{right:-45px;top:28%}
+.police-lights.bottom-left{left:-45px;bottom:12%}
+.police-lights.bottom-right{right:-45px;bottom:18%}
+
+@media(max-width:600px){
+ body{padding:7px;background-attachment:scroll}
+ .card{padding:9px}
+ .calendar{gap:3px}
+ .day{min-height:60px;padding:4px;border-radius:6px}
+ .day .num{font-size:12px}
+ .day .type{font-size:9px;margin-top:4px;line-height:1.15;overflow-wrap:anywhere}
+ .day .hours{font-size:8px;margin-top:3px;line-height:1.1}
+ .weekday{font-size:9px;padding:5px 0}
+ .month-title{font-size:16px;min-width:130px}
+ h1{font-size:23px}
+ .police-lights{width:90px;height:19px;opacity:.65}
+ .modal{padding:16px}
+ .modal-options button{font-size:14px;min-height:53px}
+ .sdsl-table th,.sdsl-table td{padding:8px 6px;font-size:12px}
+ .menu-dropdown{width:250px}
+ .leave-form{grid-template-columns:1fr}
+ .leave-form .full{grid-column:auto}
+ .leave-item{align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+
+<div class="police-lights left"></div>
+<div class="police-lights right"></div>
+<div class="police-lights bottom-left"></div>
+<div class="police-lights bottom-right"></div>
+
+<div class="container">
+
+<div class="header">
+<h1>Aplicație Pontaj</h1>
+
+<div class="menu-area">
+<button class="menu-button" onclick="toggleMenu()" aria-label="Deschide meniul">
+<span></span><span></span><span></span>
+</button>
+
+<div class="menu-dropdown" id="mainMenu">
+<button class="menu-item" onclick="openSDSLPage()">Tabel ore SDSL 2027</button>
+<button class="menu-item" onclick="openLeavePage()">Planificare concedii 2027</button>
+<button class="menu-item" onclick="openCalendarPage()">Calendar</button>
+</div>
+</div>
+</div>
+
+<div class="page active" id="calendarPage">
+
+<div class="card">
+<div class="controls" style="margin-bottom:14px">
+<button onclick="changeMonth(-1)">◀</button>
+<div class="month-title" id="monthTitle"></div>
+<button onclick="changeMonth(1)">▶</button>
+<button onclick="goToday()">Astăzi</button>
+</div>
+
+<h2>Calendar</h2>
+<div class="calendar" id="calendar"></div>
+
+<div class="legend" style="margin-top:13px">
+<span><i class="dot" style="background:#3b82f6"></i> Zi</span>
+<span><i class="dot" style="background:#1e3a8a"></i> Noapte</span>
+<span><i class="dot" style="background:#bbf7d0"></i> Liber</span>
+<span><i class="dot" style="background:#fde68a"></i> Concediu</span>
+<span><i class="dot" style="background:#a78bfa"></i> Liber recuperare</span>
+<span><i class="dot" style="background:#f87171"></i> Liber suplimentar</span>
+<span><i class="dot" style="background:#7dd3fc"></i> Pregătire</span>
+<span><i class="dot" style="background:#f9a8d4"></i> Tragere</span>
+<span>🟠 SDSL</span>
+</div>
+</div>
+
+<div class="card">
+<h2>Situație lunară</h2>
+<div class="stats">
+
+<div class="stat"><small>Ore efectiv lucrate</small><strong id="actualHours">0</strong></div>
+<div class="stat"><small>Ore pontate</small><strong id="creditedHours">0</strong></div>
+<div class="stat"><small>Normă lunară</small><strong id="normHours">0</strong></div>
+<div class="stat"><small>Ore suplimentare nete</small><strong id="overtime">0</strong></div>
+<div class="stat"><small>SDSL</small><strong id="sdslHours">0</strong></div>
+
+<div class="stat sdsl-max-stat">
+<small>Ore maxime SDSL</small>
+<strong id="sdslMaxHours">0</strong>
+</div>
+
+<div class="stat"><small>Total ore de noapte</small><strong id="nightHours">0</strong></div>
+<div class="stat"><small>Total ore de zi</small><strong id="dayHours">0</strong></div>
+<div class="stat"><small>Ore tragere</small><strong id="shootingHours">0</strong></div>
+<div class="stat"><small>Ore liber recuperare</small><strong id="recoveryHours">0</strong></div>
+<div class="stat"><small>Ore liber suplimentar</small><strong id="supplementaryHours">0</strong></div>
+<div class="stat"><small>Zile lucrate</small><strong id="workedDays">0</strong></div>
+<div class="stat"><small>Zile concediu</small><strong id="leaveDays">0</strong></div>
+<div class="stat"><small>Zile liber recuperare</small><strong id="extraDays">0</strong></div>
+<div class="stat"><small>Zile liber suplimentar</small><strong id="supplementaryDays">0</strong></div>
+
+</div>
+</div>
+
+<div class="card">
+<h2>Ore suplimentare – ultimele 90 de zile</h2>
+<div class="stats">
+<div class="stat rolling-stat"><small>Ore suplimentare rămase</small><strong id="rollingOvertime">0</strong></div>
+<div class="stat"><small>Diferență înainte de recuperări</small><strong id="rollingEarned">0</strong></div>
+<div class="stat"><small>Ore recuperate scăzute</small><strong id="rollingUsed">0</strong></div>
+</div>
+<p class="note" id="rollingPeriod"></p>
+<p class="note">Sold = ore pontate pentru muncă minus norma legală, minus orele de liber recuperare și liber suplimentar.</p>
+</div>
+
+<div class="card">
+<h2>Setări pontaj</h2>
+<div class="settings">
+<label>Ore pontate zi<input type="number" id="dayCredit" min="0" max="24" step="0.5"></label>
+<label>Ore pontate noapte<input type="number" id="nightCredit" min="0" max="24" step="0.5"></label>
+<label>Ore pregătire implicite<input type="number" id="trainingCredit" min="0" max="24" step="0.5"></label>
+<label>Ore tragere implicite<input type="number" id="shootingCredit" min="0" max="24" step="0.5"></label>
+<label>Normă lunară<input type="number" id="monthlyNorm" min="0" max="300"></label>
+<button class="primary" onclick="saveSettings()">Salvează setările</button>
+</div>
+<p class="note">Valorile pentru pregătire și tragere sunt folosite ca valori implicite atunci când nu introduci manual ore pentru o anumită zi. Liber recuperare = 12 ore. Liber suplimentar scade valoarea turei programate în rotație.</p>
+</div>
+
+<div class="card">
+<h2>Export și administrare</h2>
+<div class="controls">
+<button class="primary" onclick="exportCSV()">Exportă luna în CSV</button>
+<button onclick="exportAllCSV()">Exportă tot pontajul</button>
+<button class="danger" onclick="clearMonth()">Șterge luna selectată</button>
+</div>
+</div>
+
+</div>
+
+<div class="page" id="sdslPage">
+<button class="back-button" onclick="openCalendarPage()">← Înapoi la Calendar</button>
+<div class="card">
+<h2>Tabel ore SDSL – 2027</h2>
+<div class="sdsl-table-wrap">
+<table class="sdsl-table">
+<thead>
+<tr>
+<th>Luna</th>
+<th>Fond timp lunar</th>
+<th>Număr maxim ore SDSL</th>
+</tr>
+</thead>
+<tbody id="sdslTableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<div class="page" id="leavePage">
+<button class="back-button" onclick="openCalendarPage()">← Înapoi la Calendar</button>
+
+<div class="card">
+<h2>Planificare concedii 2027</h2>
+<p class="note">
+Adaugă perioadele de concediu planificate. Numărul de zile se calculează automat,
+incluzând atât ziua de început, cât și ziua de sfârșit.
+</p>
+
+<div class="leave-form">
+<label class="full">
+Denumire / observație
+<input type="text" id="leaveName" placeholder="Ex.: Concediu de vară">
+</label>
+
+<label>
+Început
+<input type="date" id="leaveStart" value="2027-07-10">
+</label>
+
+<label>
+Sfârșit
+<input type="date" id="leaveEnd" value="2027-07-14">
+</label>
+
+<div class="leave-total full">
+<div>Număr de zile calendaristice</div>
+<strong id="leavePreviewDays">5 zile</strong>
+</div>
+
+<button class="primary full" type="button" onclick="addLeavePeriod()">＋ Adaugă perioada</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Perioade planificate</h2>
+<div id="leaveList" class="leave-list"></div>
+</div>
+</div>
+
+</div>
+
+<div class="modal-backdrop" id="dayModal" onclick="backdropClose(event)">
+<div class="modal">
+<h2>Selectează tipul zilei</h2>
+<div class="modal-date" id="modalDate"></div>
+
+<div class="modal-options" id="modalOptions">
+<button class="choice-liber" onclick="saveDay('Sterge')">Șterge – revino la rotație</button>
+<button class="choice-zi" onclick="saveDay('Zi')">Tura de zi</button>
+<button class="choice-noapte" onclick="saveDay('Noapte')">Tura de noapte</button>
+<button class="choice-concediu" onclick="saveDay('Concediu')">Concediu</button>
+<button class="choice-recuperare" onclick="saveDay('Liber recuperare')">Liber recuperare</button>
+<button class="choice-suplimentar" onclick="saveDay('Liber suplimentar')">Liber suplimentar</button>
+<button class="choice-pregatire" onclick="chooseVariableHours('Pregatire')">Pregătire</button>
+<button class="choice-tragere" onclick="chooseVariableHours('Tragere')">Tragere</button>
+<button class="choice-reset" onclick="closeModal()">Închide</button>
+</div>
+
+<div class="custom-hours-panel" id="customHoursPanel">
+<label id="customHoursLabel" for="customHoursInput">Introdu numărul de ore</label>
+<input
+ type="number"
+ id="customHoursInput"
+ min="0"
+ max="24"
+ step="0.5"
+ inputmode="decimal"
+ placeholder="Ex.: 6"
+>
+<p class="note">Introdu numărul de ore efectuate în această zi. Poți folosi și jumătăți de oră. Valoarea va fi salvată pentru ziua selectată.</p>
+
+<div class="custom-hours-actions">
+<button class="primary" type="button" onclick="saveCustomHours()">Salvează orele</button>
+<button type="button" onclick="cancelCustomHours()">Înapoi</button>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+const months=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
+const weekdays=["Lun","Mar","Mie","Joi","Vin","Sâm","Dum"];
+
+const sdsl2027=[
+ {month:"ianuarie",norm:144,sdsl:58},
+ {month:"februarie",norm:160,sdsl:64},
+ {month:"martie",norm:184,sdsl:74},
+ {month:"aprilie",norm:168,sdsl:68},
+ {month:"mai",norm:160,sdsl:64},
+ {month:"iunie",norm:160,sdsl:64},
+ {month:"iulie",norm:176,sdsl:71},
+ {month:"august",norm:176,sdsl:71},
+ {month:"septembrie",norm:176,sdsl:71},
+ {month:"octombrie",norm:168,sdsl:68},
+ {month:"noiembrie",norm:168,sdsl:68},
+ {month:"decembrie",norm:176,sdsl:71}
+];
+
+const holidays=new Set([
+"2026-01-01","2026-01-02","2026-01-06","2026-01-07","2026-01-24",
+"2026-04-10","2026-04-12","2026-04-13","2026-05-01","2026-05-31",
+"2026-06-01","2026-08-15","2026-11-30","2026-12-01","2026-12-25","2026-12-26",
+"2027-01-01","2027-01-02","2027-01-06","2027-01-07","2027-01-24",
+"2027-04-30","2027-05-01","2027-05-02","2027-05-03","2027-06-01",
+"2027-06-20","2027-06-21","2027-08-15","2027-11-30","2027-12-01",
+"2027-12-25","2027-12-26"
+]);
+
+let data=JSON.parse(localStorage.getItem("pontajData")||"{}");
+let norms=JSON.parse(localStorage.getItem("pontajNorms")||"{}");
+let settings=JSON.parse(localStorage.getItem("pontajSettings")||"{}");
+let leavePeriods=JSON.parse(localStorage.getItem("pontajLeavePeriods2027")||"[]");
+
+/* Asigură ID unic pentru fiecare perioadă, inclusiv pentru datele vechi */
+leavePeriods.forEach((item,index)=>{
+ if(item.id===undefined||item.id===null){
+  item.id=Date.now()+index;
+ }
+});
+
+settings.day=Number(settings.day??13);
+settings.night=Number(settings.night??14);
+settings.training=Number(settings.training??8);
+settings.shooting=Number(settings.shooting??8);
+settings.anchorDate=settings.anchorDate||"2026-12-01";
+settings.anchorShift=settings.anchorShift||"Noapte";
+
+Object.keys(data).forEach(key=>{
+ if(data[key]&&["Liber suplimentar vechi","Liber suplimentar recuperare"].includes(data[key].type))data[key].type="Liber suplimentar";
+ if(data[key]&&data[key].type==="Recuperare")data[key].type="Liber recuperare";
+});
+
+let current=new Date();
+current=new Date(current.getFullYear(),current.getMonth(),1);
+let selectedKey=null;
+let selectedCustomType=null;
+
+function keyOf(y,m,d){
+ return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+
+function parseKey(key){
+ const [y,m,d]=key.split("-").map(Number);
+ return new Date(y,m-1,d);
+}
+
+function formatKey(date){
+ return keyOf(date.getFullYear(),date.getMonth(),date.getDate());
+}
+
+function addDays(date,days){
+ const result=new Date(date);
+ result.setDate(result.getDate()+days);
+ return result;
+}
+
+function saveStorage(){
+ localStorage.setItem("pontajData",JSON.stringify(data));
+ localStorage.setItem("pontajNorms",JSON.stringify(norms));
+ localStorage.setItem("pontajSettings",JSON.stringify(settings));
+ localStorage.setItem("pontajLeavePeriods2027",JSON.stringify(leavePeriods));
+}
+
+function isWeekend(date){
+ return date.getDay()===0||date.getDay()===6;
+}
+
+function isHoliday(date){
+ return holidays.has(formatKey(date));
+}
+
+function isSpecialDate(date){
+ return isWeekend(date)||isHoliday(date);
+}
+
+function isLeaveEligible(date){
+ return !isWeekend(date)&&!isHoliday(date);
+}
+
+function getEntry(key){
+ return data[key]||{type:"Liber",manual:false};
+}
+
+function automaticShift(key){
+ const target=parseKey(key);
+ const anchor=parseKey(settings.anchorDate);
+ const diff=Math.round((target-anchor)/86400000);
+ const offset=((diff%4)+4)%4;
+
+ if(settings.anchorShift==="Noapte")
+  return ["Noapte","Liber","Liber","Zi"][offset];
+
+ return ["Zi","Noapte","Liber","Liber"][offset];
+}
+
+function getShift(key){
+ const entry=getEntry(key);
+ if(entry.manual&&entry.type!=="Zi"&&entry.type!=="Noapte")return entry.type;
+ return automaticShift(key);
+}
+
+/*
+ Pentru Pregătire și Tragere:
+ - dacă există ore salvate în ziua respectivă, se folosesc acelea;
+ - dacă nu există, se folosesc valorile implicite din Setări pontaj.
+*/
+function getCreditedHours(shift,key=null){
+ if(shift==="Zi")return Number(settings.day);
+ if(shift==="Noapte")return Number(settings.night);
+
+ if(shift==="Pregatire"){
+  if(key&&data[key]&&data[key].type==="Pregatire"&&data[key].hours!==undefined){
+   return Number(data[key].hours);
+  }
+  return Number(settings.training);
+ }
+
+ if(shift==="Tragere"){
+  if(key&&data[key]&&data[key].type==="Tragere"&&data[key].hours!==undefined){
+   return Number(data[key].hours);
+  }
+  return Number(settings.shooting);
+ }
+
+ if(shift==="Liber recuperare")return 12;
+ return 0;
+}
+
+function getSupplementaryDeduction(key){
+ const scheduled=automaticShift(key);
+ if(scheduled==="Zi")return Number(settings.day);
+ if(scheduled==="Noapte")return Number(settings.night);
+ return 0;
+}
+
+function specialHoursForShift(dayKey,shift){
+ const [y,m,d]=dayKey.split("-").map(Number);
+ const start=new Date(y,m-1,d,shift==="Zi"?7:19,0,0,0);
+ const hours=getCreditedHours(shift,dayKey);
+ let total=0;
+
+ for(let i=0;i<hours;i++){
+  const hour=new Date(start.getTime()+i*3600000);
+  if(isSpecialDate(hour))total++;
+ }
+
+ return total;
+}
+
+function getSpecialHours(key,shift){
+ if(shift==="Pregatire"||shift==="Tragere")
+  return isSpecialDate(parseKey(key))?getCreditedHours(shift,key):0;
+
+ if(shift==="Zi"||shift==="Noapte")
+  return specialHoursForShift(key,shift);
+
+ return 0;
+}
+
+function getLeaveHours(key){
+ return isLeaveEligible(parseKey(key))?8:0;
+}
+
+function defaultNorm(year,month){
+ const days=new Date(year,month+1,0).getDate();
+ let total=0;
+
+ for(let d=1;d<=days;d++){
+  if(isLeaveEligible(new Date(year,month,d)))total+=8;
+ }
+
+ return total;
+}
+
+function getNorm(year,month){
+ const k=`${year}-${String(month+1).padStart(2,"0")}`;
+ return norms[k]!==undefined?Number(norms[k]):defaultNorm(year,month);
+}
+
+function getMaxSDSL(year,month){
+ const norm=getNorm(year,month);
+ return Math.ceil(norm*0.4);
+}
+
+function monthKey(){
+ return `${current.getFullYear()}-${String(current.getMonth()+1).padStart(2,"0")}`;
+}
+
+function render(){
+ document.getElementById("monthTitle").textContent=months[current.getMonth()]+" "+current.getFullYear();
+
+ const cal=document.getElementById("calendar");
+ cal.innerHTML="";
+
+ weekdays.forEach(w=>{
+  const el=document.createElement("div");
+  el.className="weekday";
+  el.textContent=w;
+  cal.appendChild(el);
+ });
+
+ const year=current.getFullYear();
+ const month=current.getMonth();
+ const offset=(new Date(year,month,1).getDay()+6)%7;
+ const count=new Date(year,month+1,0).getDate();
+
+ for(let i=0;i<offset;i++){
+  const blank=document.createElement("div");
+  blank.className="day empty";
+  cal.appendChild(blank);
+ }
+
+ for(let d=1;d<=count;d++){
+  const key=keyOf(year,month,d);
+  const shift=getShift(key);
+  const credited=getCreditedHours(shift,key);
+  const special=getSpecialHours(key,shift);
+  const leaveHours=shift==="Concediu"?getLeaveHours(key):0;
+  const supplementary=shift==="Liber suplimentar"?getSupplementaryDeduction(key):0;
+
+  const el=document.createElement("div");
+  el.className="day";
+  el.classList.add(shift.replaceAll(" ","-"));
+
+  if(special>0)el.classList.add("special");
+  if(selectedKey===key)el.classList.add("selected");
+
+  const labels={
+   "Liber recuperare":"Liber recuperare",
+   "Liber suplimentar":"Liber suplimentar",
+   "Pregatire":"Pregătire",
+   "Tragere":"Tragere"
+  };
+
+  const label=labels[shift]||shift;
+
+  el.innerHTML=`<span class="num">${d}</span><span class="type">${label}</span>${credited?`<div class="hours">${credited} ore pontate</div>`:""}${leaveHours?`<div class="hours">${leaveHours} ore concediu</div>`:""}${supplementary?`<div class="hours">Scăzute: ${supplementary} h</div>`:""}${special?`<div class="hours">SDSL: ${special} h</div>`:""}`;
+
+  el.onclick=()=>selectDay(key);
+  cal.appendChild(el);
+ }
+
+ updateStats();
+ updateSettingsInputs();
+ updateRollingOvertime();
+}
+
+function selectDay(key){
+ selectedKey=key;
+ selectedCustomType=null;
+
+ document.getElementById("modalOptions").style.display="grid";
+ document.getElementById("customHoursPanel").classList.remove("open");
+
+ const date=parseKey(key);
+
+ document.getElementById("modalDate").textContent=date.toLocaleDateString("ro-RO",{
+  weekday:"long",
+  day:"numeric",
+  month:"long",
+  year:"numeric"
+ });
+
+ document.getElementById("dayModal").classList.add("open");
+ render();
+}
+
+/* Deschide câmpul pentru orele introduse manual */
+function chooseVariableHours(type){
+ if(!selectedKey)return;
+
+ selectedCustomType=type;
+
+ const entry=data[selectedKey];
+ let savedValue;
+
+ if(entry&&entry.type===type&&entry.hours!==undefined){
+  savedValue=entry.hours;
+ }else if(type==="Pregatire"){
+  savedValue=settings.training;
+ }else{
+  savedValue=settings.shooting;
+ }
+
+ document.getElementById("customHoursLabel").textContent=
+  type==="Pregatire"?"Număr de ore pentru Pregătire":"Număr de ore pentru Tragere";
+
+ document.getElementById("customHoursInput").value=savedValue;
+ document.getElementById("modalOptions").style.display="none";
+ document.getElementById("customHoursPanel").classList.add("open");
+
+ document.getElementById("customHoursInput").focus();
+}
+
+/* Salvează orele pentru ziua selectată */
+function saveCustomHours(){
+ if(!selectedKey||!selectedCustomType)return;
+
+ const input=document.getElementById("customHoursInput");
+ const hours=Number(input.value);
+
+ if(input.value.trim()===""||!Number.isFinite(hours)||hours<0||hours>24){
+  alert("Introdu un număr de ore valid, între 0 și 24.");
+  input.focus();
+  return;
+ }
+
+ data[selectedKey]={
+  type:selectedCustomType,
+  manual:true,
+  hours:hours
+ };
+
+ saveStorage();
+ closeModal();
+ render();
+}
+
+/* Revine la lista tipurilor de zi fără să salveze */
+function cancelCustomHours(){
+ selectedCustomType=null;
+ document.getElementById("customHoursPanel").classList.remove("open");
+ document.getElementById("modalOptions").style.display="grid";
+}
+
+function closeModal(){
+ document.getElementById("dayModal").classList.remove("open");
+ document.getElementById("customHoursPanel").classList.remove("open");
+ document.getElementById("modalOptions").style.display="grid";
+ selectedCustomType=null;
+}
+
+function backdropClose(event){
+ if(event.target.id==="dayModal")closeModal();
+}
+
+function saveDay(type){
+ if(!selectedKey)return;
+
+ if(type==="Sterge")delete data[selectedKey];
+ else if(type==="Zi"||type==="Noapte"){
+  settings.anchorDate=selectedKey;
+  settings.anchorShift=type;
+  delete data[selectedKey];
+ }else{
+  data[selectedKey]={type:type,manual:true};
+ }
+
+ saveStorage();
+ closeModal();
+ render();
+}
+
+function changeMonth(n){
+ current=new Date(current.getFullYear(),current.getMonth()+n,1);
+ selectedKey=null;
+ render();
+}
+
+function goToday(){
+ const now=new Date();
+ current=new Date(now.getFullYear(),now.getMonth(),1);
+ selectedKey=null;
+ render();
+}
+
+function updateStats(){
+ const y=current.getFullYear();
+ const m=current.getMonth();
+ const days=new Date(y,m+1,0).getDate();
+
+ let actual=0,credited=0,sdsl=0,dayHours=0,nightHours=0;
+ let shootingHours=0,recoveryHours=0;
+ let supplementaryHours=0,worked=0,leave=0,extra=0,supplementaryDays=0;
+
+ for(let d=1;d<=days;d++){
+  const key=keyOf(y,m,d);
+  const shift=getShift(key);
+  const hours=getCreditedHours(shift,key);
+  const special=getSpecialHours(key,shift);
+
+  if(["Zi","Noapte","Pregatire","Tragere"].includes(shift)){
+   actual+=hours;
+   credited+=hours;
+   worked++;
+   sdsl+=special;
+
+   if(shift==="Zi")dayHours+=hours;
+   if(shift==="Noapte")nightHours+=hours;
+   if(shift==="Tragere")shootingHours+=hours;
+  }else if(shift==="Concediu"){
+   const lh=getLeaveHours(key);
+   actual+=lh;
+   credited+=lh;
+   dayHours+=lh;
+   if(lh>0)leave++;
+  }else if(shift==="Liber recuperare"){
+   actual+=12;
+   credited+=12;
+   recoveryHours+=12;
+   extra++;
+  }else if(shift==="Liber suplimentar"){
+   supplementaryHours+=getSupplementaryDeduction(key);
+   supplementaryDays++;
+  }
+ }
+
+ const norm=getNorm(y,m);
+ const overtime=actual-norm;
+ const maxSDSL=getMaxSDSL(y,m);
+
+ const vals={
+  actualHours:actual,
+  creditedHours:credited,
+  normHours:norm,
+  overtime,
+  sdslHours:sdsl,
+  sdslMaxHours:maxSDSL,
+  dayHours,
+  nightHours,
+  shootingHours,
+  recoveryHours,
+  supplementaryHours,
+  workedDays:worked,
+  leaveDays:leave,
+  extraDays:extra,
+  supplementaryDays
+ };
+
+ Object.entries(vals).forEach(([id,v])=>{
+  document.getElementById(id).textContent=v;
+ });
+}
+
+function updateRollingOvertime(){
+ const today=new Date();
+ today.setHours(0,0,0,0);
+
+ const start=addDays(today,-89);
+
+ let workedHours=0,legalNorm=0,recoveryUsed=0,supplementaryUsed=0;
+
+ for(let i=0;i<90;i++){
+  const date=addDays(start,i);
+  const key=formatKey(date);
+  const shift=getShift(key);
+
+  if(isLeaveEligible(date))legalNorm+=8;
+
+  if(["Zi","Noapte","Pregatire","Tragere"].includes(shift))
+   workedHours+=getCreditedHours(shift,key);
+
+  if(shift==="Concediu")workedHours+=getLeaveHours(key);
+  if(shift==="Liber recuperare")recoveryUsed+=12;
+  if(shift==="Liber suplimentar")supplementaryUsed+=getSupplementaryDeduction(key);
+ }
+
+ const earned=workedHours-legalNorm;
+ const used=recoveryUsed+supplementaryUsed;
+ const remaining=earned-used;
+
+ document.getElementById("rollingEarned").textContent=earned;
+ document.getElementById("rollingUsed").textContent=used;
+ document.getElementById("rollingOvertime").textContent=remaining;
+
+ document.getElementById("rollingPeriod").textContent=
+ "Perioada calculată: "+start.toLocaleDateString("ro-RO")+" – "+today.toLocaleDateString("ro-RO")+
+ ". Ore pontate: "+workedHours+" | Normă legală: "+legalNorm+
+ " | Liber recuperare: "+recoveryUsed+" | Liber suplimentar: "+supplementaryUsed;
+}
+
+function updateSettingsInputs(){
+ document.getElementById("dayCredit").value=settings.day;
+ document.getElementById("nightCredit").value=settings.night;
+ document.getElementById("trainingCredit").value=settings.training;
+ document.getElementById("shootingCredit").value=settings.shooting;
+ document.getElementById("monthlyNorm").value=getNorm(current.getFullYear(),current.getMonth());
+}
+
+function saveSettings(){
+ const day=Number(document.getElementById("dayCredit").value);
+ const night=Number(document.getElementById("nightCredit").value);
+ const training=Number(document.getElementById("trainingCredit").value);
+ const shooting=Number(document.getElementById("shootingCredit").value);
+ const norm=Number(document.getElementById("monthlyNorm").value);
+
+ const values=[day,night,training,shooting,norm];
+
+ if(values.some(v=>!Number.isFinite(v)||v<0)||day>24||night>24||training>24||shooting>24){
+  alert("Introdu valori valide. Orele trebuie să fie între 0 și 24.");
+  return;
+ }
+
+ settings.day=day;
+ settings.night=night;
+ settings.training=training;
+ settings.shooting=shooting;
+
+ norms[monthKey()]=norm;
+
+ saveStorage();
+ render();
+ alert("Setările au fost salvate.");
+}
+
+function csvEscape(value){
+ return `"${String(value).replace(/"/g,'""')}"`;
+}
+
+function downloadCSV(rows,name){
+ const csv="\uFEFF"+rows.map(row=>row.map(csvEscape).join(";")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function buildCSV(startYear,startMonth,endYear,endMonth){
+ const rows=[[
+  "Data","Ziua săptămânii","Tură","Ore efectiv lucrate","Ore pontate",
+  "SDSL","Total ore de zi","Total ore de noapte","Ore pregătire",
+  "Ore tragere","Ore liber recuperare","Ore concediu","Normă lunară",
+  "Ore recuperate scăzute","Ore liber suplimentar scăzute"
+ ]];
+
+ let y=startYear,m=startMonth;
+
+ while(y<endYear||(y===endYear&&m<=endMonth)){
+  const days=new Date(y,m+1,0).getDate();
+  const norm=getNorm(y,m);
+
+  for(let d=1;d<=days;d++){
+   const key=keyOf(y,m,d);
+   const shift=getShift(key);
+   const date=parseKey(key);
+   const hours=getCreditedHours(shift,key);
+   const special=getSpecialHours(key,shift);
+   const leaveHours=shift==="Concediu"?getLeaveHours(key):0;
+   const recoveryValue=shift==="Liber recuperare"?12:0;
+   const supplementaryValue=shift==="Liber suplimentar"?getSupplementaryDeduction(key):0;
+   const dayValue=shift==="Zi"?hours:leaveHours;
+   const nightValue=shift==="Noapte"?hours:0;
+   const trainingValue=shift==="Pregatire"?hours:0;
+   const shootingValue=shift==="Tragere"?hours:0;
+   const total=hours+leaveHours;
+
+   rows.push([
+    key,
+    date.toLocaleDateString("ro-RO",{weekday:"long"}),
+    shift,
+    total,
+    total,
+    special,
+    dayValue,
+    nightValue,
+    trainingValue,
+    shootingValue,
+    recoveryValue,
+    leaveHours,
+    norm,
+    recoveryValue,
+    supplementaryValue
+   ]);
+  }
+
+  m++;
+  if(m>11){
+   m=0;
+   y++;
+  }
+ }
+
+ return rows;
+}
+
+function exportCSV(){
+ const y=current.getFullYear();
+ const m=current.getMonth();
+ downloadCSV(buildCSV(y,m,y,m),`Pontaj_${y}_${String(m+1).padStart(2,"0")}.csv`);
+}
+
+function exportAllCSV(){
+ const keys=Object.keys(data).concat([settings.anchorDate]).filter(Boolean).sort();
+
+ if(!keys.length){
+  alert("Nu există date de exportat.");
+  return;
+ }
+
+ const first=parseKey(keys[0]);
+ const last=parseKey(keys[keys.length-1]);
+
+ downloadCSV(buildCSV(first.getFullYear(),first.getMonth(),last.getFullYear(),last.getMonth()),"Pontaj_complet.csv");
+}
+
+function clearMonth(){
+ if(!confirm("Sigur vrei să ștergi toate modificările manuale din luna selectată?"))return;
+
+ const prefix=monthKey()+"-";
+
+ Object.keys(data).forEach(k=>{
+  if(k.startsWith(prefix))delete data[k];
+ });
+
+ saveStorage();
+ selectedKey=null;
+ render();
+}
+
+function toggleMenu(){
+ document.getElementById("mainMenu").classList.toggle("open");
+}
+
+function openSDSLPage(){
+ document.getElementById("mainMenu").classList.remove("open");
+ document.getElementById("calendarPage").classList.remove("active");
+ document.getElementById("sdslPage").classList.add("active");
+ document.getElementById("leavePage").classList.remove("active");
+ renderSDSLTable();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function openLeavePage(){
+ document.getElementById("mainMenu").classList.remove("open");
+ document.getElementById("calendarPage").classList.remove("active");
+ document.getElementById("sdslPage").classList.remove("active");
+ document.getElementById("leavePage").classList.add("active");
+ renderLeaveList();
+ updateLeavePreview();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function openCalendarPage(){
+ document.getElementById("mainMenu").classList.remove("open");
+ document.getElementById("sdslPage").classList.remove("active");
+ document.getElementById("leavePage").classList.remove("active");
+ document.getElementById("calendarPage").classList.add("active");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function renderSDSLTable(){
+ const tbody=document.getElementById("sdslTableBody");
+ tbody.innerHTML="";
+
+ sdsl2027.forEach(item=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+   <td>${item.month.charAt(0).toUpperCase()+item.month.slice(1)}</td>
+   <td>${item.norm}</td>
+   <td>${item.sdsl}</td>
+  `;
+  tbody.appendChild(tr);
+ });
+}
+
+function calculateLeaveDays(start,end){
+ if(!start||!end)return 0;
+
+ const startDate=new Date(start+"T12:00:00");
+ const endDate=new Date(end+"T12:00:00");
+
+ if(isNaN(startDate.getTime())||isNaN(endDate.getTime()))return 0;
+ if(endDate<startDate)return 0;
+
+ return Math.round((endDate-startDate)/86400000)+1;
+}
+
+function formatLeaveDate(dateString){
+ if(!dateString)return "";
+ const parts=dateString.split("-");
+ if(parts.length!==3)return dateString;
+ return parts[2]+"."+parts[1]+"."+parts[0];
+}
+
+function updateLeavePreview(){
+ const start=document.getElementById("leaveStart").value;
+ const end=document.getElementById("leaveEnd").value;
+ const days=calculateLeaveDays(start,end);
+ const preview=document.getElementById("leavePreviewDays");
+
+ if(!start||!end){
+  preview.textContent="Alege datele";
+ }else if(days<=0){
+  preview.textContent="Verifică datele";
+ }else{
+  preview.textContent=days+(days===1?" zi":" zile");
+ }
+}
+
+function addLeavePeriod(){
+ const name=document.getElementById("leaveName").value.trim();
+ const start=document.getElementById("leaveStart").value;
+ const end=document.getElementById("leaveEnd").value;
+ const days=calculateLeaveDays(start,end);
+
+ if(!start||!end){
+  alert("Introdu data de început și data de sfârșit.");
+  return;
+ }
+
+ if(days<=0){
+  alert("Data de sfârșit trebuie să fie egală sau ulterioară datei de început.");
+  return;
+ }
+
+ if(!start.startsWith("2027-")||!end.startsWith("2027-")){
+  alert("Planificarea este pentru anul 2027. Alege date din anul 2027.");
+  return;
+ }
+
+ leavePeriods.push({
+  id:Date.now(),
+  name:name||"Concediu",
+  start:start,
+  end:end,
+  days:days
+ });
+
+ leavePeriods.sort((a,b)=>a.start.localeCompare(b.start));
+
+ saveStorage();
+ renderLeaveList();
+
+ document.getElementById("leaveName").value="";
+ document.getElementById("leaveStart").value="2027-07-10";
+ document.getElementById("leaveEnd").value="2027-07-14";
+
+ updateLeavePreview();
+}
+
+/* Afișează perioadele planificate */
+function renderLeaveList(){
+ const list=document.getElementById("leaveList");
+ list.innerHTML="";
+
+ if(leavePeriods.length===0){
+  list.innerHTML='<div class="empty-leaves">Nu ai adăugat încă nicio perioadă de concediu.</div>';
+  return;
+ }
+
+ leavePeriods.forEach(item=>{
+  const days=calculateLeaveDays(item.start,item.end);
+
+  const row=document.createElement("div");
+  row.className="leave-item";
+
+  const info=document.createElement("div");
+  info.className="leave-item-info";
+
+  const title=document.createElement("strong");
+  title.textContent=item.name||"Concediu";
+
+  const dates=document.createElement("small");
+  dates.textContent=formatLeaveDate(item.start)+" până în "+formatLeaveDate(item.end);
+
+  const count=document.createElement("div");
+  count.className="leave-days";
+  count.textContent=days+(days===1?" zi":" zile");
+
+  info.appendChild(title);
+  info.appendChild(dates);
+  info.appendChild(count);
+
+  const remove=document.createElement("button");
+  remove.className="danger";
+  remove.type="button";
+  remove.textContent="Șterge";
+
+  /* Butonul șterge exact perioada asociată */
+  remove.addEventListener("click",function(event){
+   event.preventDefault();
+   event.stopPropagation();
+   deleteLeavePeriod(item.id);
+  });
+
+  row.appendChild(info);
+  row.appendChild(remove);
+  list.appendChild(row);
+ });
+}
+
+/* Ștergere directă după ID, fără fereastră de confirmare */
+function deleteLeavePeriod(id){
+ const initialLength=leavePeriods.length;
+
+ leavePeriods=leavePeriods.filter(item=>
+  String(item.id)!==String(id)
+ );
+
+ if(leavePeriods.length===initialLength){
+  return;
+ }
+
+ saveStorage();
+ renderLeaveList();
+}
+
+/* Actualizare automată la schimbarea datelor */
+document.getElementById("leaveStart").addEventListener("change",updateLeavePreview);
+document.getElementById("leaveEnd").addEventListener("change",updateLeavePreview);
+
+saveStorage();
+render();
+renderSDSLTable();
+renderLeaveList();
+updateLeavePreview();
+</script>
+
+</body>
+</html>
